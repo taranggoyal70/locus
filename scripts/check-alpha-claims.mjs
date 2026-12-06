@@ -29,7 +29,6 @@ const bannedClaims = [
   ["whole-task token savings", /fewer total tokens per verified task/i],
   ["verified token savings", /verified token savings/i],
   ["automatic pull-request delivery", /approve\s*&\s*open github pr/i],
-  ["published npm package", /npx(?:\s+-y)?\s+locus-context/i],
   ["enterprise identity support", /sso\s*\/\s*saml/i],
   ["service-level guarantee", /sla guarantee/i],
   ["unsupported benchmark count", /120 api calls/i],

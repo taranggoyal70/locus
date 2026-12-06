@@ -223,9 +223,14 @@ export default function DocsPage() {
           <p className={monoLabel}>05</p>
           <h2 className="mt-3 font-display text-[clamp(28px,3vw,38px)] font-normal leading-[1.08] tracking-[-0.02em] text-ink">Public availability</h2>
           <p className="mt-4">
-            The hosted API and signed-in Agent Run workspace are the supported public interfaces during
-            early access. Locus does not currently publish a CLI, MCP server, npm package, or product
-            implementation for download.
+            Besides the hosted API and the signed-in workspace, Locus is published as the{" "}
+            <code className="font-mono text-[13px] text-ink">locus-context</code> npm package: a CLI and an
+            MCP server that run on your own computer and send no source anywhere. Add it to Claude, Cursor,
+            or VS Code in one click from{" "}
+            <Link href="/install" className="doc-link">
+              Install
+            </Link>
+            .
           </p>
         </section>
           </div>

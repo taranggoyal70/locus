@@ -47,6 +47,7 @@ const COMMANDS: Command[] = [
   { group: "Go to", label: "Docs", shortcut: "3", keywords: "api reference", action: go("/docs") },
   { group: "Go to", label: "Agent access", shortcut: "4", keywords: "agent runs request invite plans", action: go("/pricing") },
   { group: "Go to", label: "Workspace", keywords: "app localize repo", action: go("/workspace") },
+  { group: "Go to", label: "Add Locus to your editor", keywords: "install mcp cursor vs code vscode claude desktop extension npm", action: go("/install") },
   { group: "Go to", label: "Sign in", keywords: "account log in", action: go("/sign-in") },
   { group: "Docs", label: "Authentication", keywords: "api key bearer token", action: go("/docs#authentication") },
   { group: "Docs", label: "POST /api/v1/locate", keywords: "endpoint request response example curl", action: go("/docs#locate") },

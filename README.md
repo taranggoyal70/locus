@@ -241,7 +241,7 @@ the services below before starting `pnpm dev`.
 | Mode | Command | What runs |
 | :--- | :--- | :--- |
 | Localize a checkout | `node bin/locus.mjs locate "<task>" --path <dir>` | The full localizer on your machine. Add `--pack`, `--json` or `--evidence`. |
-| MCP server | `node bin/locus.mjs mcp` | A stdio server exposing `locate` to Claude Code, Codex or Cursor. |
+| MCP server | `node bin/locus.mjs mcp` | A stdio server exposing `locate` to Claude, Codex, Cursor or VS Code. |
 | Guard a Run | `node bin/locus.mjs guard init "<task>"`, then `guard run` and `guard verify` | Scope manifest, sandboxed agent, path gate and signed receipt. [Pilot guide](docs/operations/locus-guard-pilot.md) |
 | Hosted API | `curl -X POST https://locus-five-iota.vercel.app/api/v1/locate` | Localization of a public GitHub repository with an API key from Settings. |
 | Web app | `pnpm dev` | The full product on `localhost:3000`. Needs Clerk keys and a Postgres URL; see [Configuration](#configuration). |
@@ -270,24 +270,23 @@ The same command migrates production; see the [database runbook](docs/operations
 | `locus guard verify --expected-manifest-hash <sha> --expected-candidate-sha <oid>` | Fails if the candidate changes a path outside the Slice |
 | `locus guard review` / `locus guard receipt verify` | Binds an immutable human review; verifies a signed receipt |
 
-`locus` here is `node bin/locus.mjs` from a checkout. The same CLI is packaged in `cli/` as `locus-context` and is
-not on npm yet. To use the MCP server from
-Claude Code or Cursor, point the client at the checkout:
+`locus` is on npm as [`locus-context`](cli/README.md): `npx -y locus-context locate "<task>"` runs it with no install,
+account or API key, and sends no source anywhere. From a checkout it is `node bin/locus.mjs`.
+
+To add the MCP server to Claude Desktop, Cursor or VS Code in one click, use the
+[install page](https://locus-five-iota.vercel.app/install). By hand:
 
 ```json
 {
   "mcpServers": {
-    "locus": {
-      "command": "node",
-      "args": ["/path/to/locus/bin/locus.mjs", "mcp"],
-      "env": { "LOCUS_MCP_ROOTS": "/path/to/your/repo" }
-    }
+    "locus": { "command": "npx", "args": ["-y", "locus-context", "mcp"] }
   }
 }
 ```
 
-The server only reads directories inside `LOCUS_MCP_ROOTS` (default: its working directory), compared after
-resolving symlinks, so a client cannot widen what it may read.
+The server reads only its allowed roots, compared after resolving symlinks: folders named when it starts
+(`locus mcp <dir>...`) or in `LOCUS_MCP_ROOTS`; otherwise the workspace folders the editor shares through MCP
+roots; otherwise its working directory, never the filesystem root.
 
 The REST API takes `repo` (`owner/repo`, `owner/repo@ref` or a GitHub URL), `task`, and optional `evidence` and
 `budget`, and returns `slice`, `anchors`, `tokens`, `graph`, packed `context` and `refinement`:
@@ -400,8 +399,7 @@ docs/adr/, CONTEXT.md       Architecture decisions and the domain language
   refinement terms are the remedy.
 - **Import limits depend on the surface.** The web workspace previews up to 500 supported source files and
   3.8 MB; the REST API caps imports at 200 files and 5 MB. The local CLI and MCP server in `bin/` read the
-  checkout directly and do not inherit the API's 200-file cap. The `cli/` package is the same code and is not on
-  npm yet.
+  checkout directly and do not inherit the API's 200-file cap. The `locus-context` npm package is the same code.
 - **Agent Runs require runnable checks.** A repository needs a supported JavaScript or TypeScript test, lint,
   typecheck or build command. Python-only repositories can be localized; hosted Python execution is not supported.
 - **Guard containment** covers macOS and Linux only, does not isolate the network, and proves which files changed,
