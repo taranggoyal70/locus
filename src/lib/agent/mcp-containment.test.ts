@@ -1,7 +1,8 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -120,5 +121,106 @@ describe("mcp stdio framing limits", () => {
     });
 
     expect(stdout).toContain("-32600");
+  });
+});
+
+type Message = { id?: number | string | null; method?: string; result?: unknown; error?: { message: string } };
+
+/**
+ * Drives the server the way an editor does: initialize, then answer the
+ * server's own roots/list request with the given workspace folders, then call
+ * locate. Returns the locate result and every message the server sent.
+ */
+function sessionWithClientRoots(
+  workspaceFolders: string[] | null,
+  locateArgs: Record<string, unknown>,
+  options: { cwd?: string; args?: string[] } = {},
+): Promise<{ text: string; isError: boolean; sent: Message[] }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [SERVER, ...(options.args ?? [])], {
+      cwd: options.cwd ?? root,
+      stdio: ["pipe", "pipe", "ignore"],
+      env: { ...process.env, LOCUS_MCP_ROOTS: "" },
+    });
+    const sent: Message[] = [];
+    let pending = "";
+    const write = (message: object) => child.stdin.write(JSON.stringify(message) + "\n");
+    const timer = setTimeout(() => { child.kill(); reject(new Error("MCP session timed out")); }, 15_000);
+    child.stdout.on("data", (chunk) => {
+      pending += chunk;
+      let newline;
+      while ((newline = pending.indexOf("\n")) !== -1) {
+        const message = JSON.parse(pending.slice(0, newline)) as Message;
+        pending = pending.slice(newline + 1);
+        sent.push(message);
+        if (message.id === 1) {
+          write({ jsonrpc: "2.0", method: "notifications/initialized" });
+          write({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "locate", arguments: locateArgs } });
+        } else if (message.method === "roots/list") {
+          write({
+            jsonrpc: "2.0",
+            id: message.id,
+            result: { roots: (workspaceFolders ?? []).map((folder) => ({ uri: pathToFileURL(folder).href })) },
+          });
+        } else if (message.id === 2) {
+          clearTimeout(timer);
+          child.stdin.end();
+          const result = message.result as { content: Array<{ text: string }>; isError?: boolean };
+          resolve({ text: result.content[0].text, isError: result.isError === true, sent });
+        }
+      }
+    });
+    write({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2024-11-05", capabilities: workspaceFolders ? { roots: { listChanged: true } } : {}, clientInfo: { name: "test", version: "0" } },
+    });
+  });
+}
+
+describe("mcp roots for an editor-wide install", { timeout: 30_000 }, () => {
+  it("reads the client's open workspace when it shares one", async () => {
+    // Started at the filesystem root, as desktop apps do, with no folder named.
+    const session = await sessionWithClientRoots([outside], { task: "api key" }, { cwd: path.parse(root).root });
+
+    expect(session.sent.some((message) => message.method === "roots/list")).toBe(true);
+    expect(session.isError).toBe(false);
+    expect(session.text).toContain(outside);
+  });
+
+  it("keeps the client's workspace as the boundary", async () => {
+    const session = await sessionWithClientRoots([outside], { task: "value", path: root }, { cwd: root });
+
+    expect(session.isError).toBe(true);
+    expect(session.text).toContain("outside the allowed Locus roots");
+  });
+
+  it("refuses to treat the filesystem root as a project", async () => {
+    const session = await sessionWithClientRoots(null, { task: "value" }, { cwd: path.parse(root).root });
+
+    expect(session.isError).toBe(true);
+    expect(session.text).toContain("Locus has no project folder to read");
+    expect(session.sent.some((message) => message.method === "roots/list")).toBe(false);
+  });
+
+  it("prefers folders named when it was started over the client's", async () => {
+    const session = await sessionWithClientRoots([root], { task: "api key" }, { args: [outside] });
+
+    expect(session.sent.some((message) => message.method === "roots/list")).toBe(false);
+    expect(session.isError).toBe(false);
+    expect(session.text).toContain(outside);
+  });
+
+  it("accepts folders after the mcp subcommand of the CLI", () => {
+    const stdout = execFileSync(process.execPath, [path.resolve(process.cwd(), "bin/locus.mjs"), "mcp", outside], {
+      cwd: root,
+      input: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "locate", arguments: { task: "value", path: root } } }) + "\n",
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "ignore"],
+      env: { ...process.env, LOCUS_MCP_ROOTS: "" },
+    });
+
+    expect(stdout).toContain("outside the allowed Locus roots");
   });
 });
