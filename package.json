@@ -26,7 +26,7 @@
     "evidence:release1": "node scripts/release1-public-report.mjs",
     "evidence:release1:write": "node scripts/release1-public-report.mjs --write",
     "sync-cli": "cp bin/*.mjs cli/",
-    "check-sync": "diff bin/guard.mjs cli/guard.mjs && diff bin/guard-signing.mjs cli/guard-signing.mjs && diff bin/guard-runner.mjs cli/guard-runner.mjs && diff bin/guard-review.mjs cli/guard-review.mjs && diff bin/guard-snapshot.mjs cli/guard-snapshot.mjs"
+    "check-sync": "diff -rq -x package.json -x LICENSE -x README.md bin cli"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.41",

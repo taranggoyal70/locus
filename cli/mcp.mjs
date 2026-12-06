@@ -5,8 +5,7 @@
 import path from "node:path";
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { locateRemote } from "./api.mjs";
-import { loadLocalRepo, formatResult, buildPackedContext } from "./workspace.mjs";
+import { buildGraph, locate, loadLocalRepo, formatResult, buildPackedContext } from "./core.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -137,7 +136,7 @@ const TOOLS = [
   },
 ];
 
-async function runLocate(args) {
+function runLocate(args) {
   const task = args && args.task;
   if (!task || typeof task !== "string" || !task.trim()) {
     throw new Error("task (non-empty string) is required");
@@ -146,7 +145,8 @@ async function runLocate(args) {
   const evidence = typeof args.evidence === "string" ? args.evidence : "";
   const pack = !!args.pack;
   const repo = loadLocalRepo(dir);
-  const result = await locateRemote(task, repo, { evidence });
+  const graph = buildGraph(repo);
+  const result = locate(task, repo, graph, evidence);
   let text = formatResult(result, repo);
   if (pack) {
     const packed = buildPackedContext(result, repo, 40000);
@@ -188,7 +188,7 @@ async function handleMessage(raw) {
         return;
       }
       try {
-        const text = await runLocate(callArgs);
+        const text = runLocate(callArgs);
         send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }] } });
       } catch (err) {
         send({

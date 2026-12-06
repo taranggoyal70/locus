@@ -2,7 +2,7 @@
 
 **Owner:** Tarang Goyal<br>
 **Classification:** Public<br>
-**Effective:** November 21, 2026, replacing the version of September 15, 2026
+**Effective:** December 6, 2026, replacing the version of November 21, 2026
 
 This policy records how Locus protects its intellectual property while its
 source code is public. It supplements the repository `LICENSE`; it is not a
@@ -12,9 +12,11 @@ from qualified counsel.
 ## Repository status
 
 The repository is public on GitHub, and on November 21, 2026 the owner decided
-to keep it public. Locus is source-available, not open source: anyone can read
-the code, but `LICENSE` reserves all rights, and reading the code grants no right
-to use, copy, modify, or distribute it.
+to keep it public. On December 6, 2026 the owner licensed it under the
+Functional Source License 1.1, Apache 2.0 Future License (`LICENSE`): anyone may
+use, copy, modify, and redistribute it for any purpose except a competing
+commercial product or service, and each version also becomes available under the
+Apache License 2.0 two years after it is released.
 
 The September 15, 2026 version of this policy described a private repository
 with a confidential core. Everything committed to this repository, at any point
@@ -105,9 +107,10 @@ publishing a package, image, paper, or technical post:
 4. For a package or image, assign a license written for that use and publish
    from a reviewed list of files.
 
-The CLI package in `cli/` is marked private so it cannot be published by
-accident, and the manual npm release workflow does not itself authorize
-publication.
+The CLI package in `cli/` carries the same license and ships the localizer
+itself, so it runs on the developer's machine and sends no source anywhere. It is
+published only by the manual npm release workflow, from the reviewed `files` list
+in `cli/package.json`, with provenance.
 
 ## Detection and response
 
