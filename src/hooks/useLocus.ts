@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { buildGraph, locate } from "@/lib/localizer";
 import { sharedWorkspaceViewFrom } from "@/lib/share";
 import {
   BUNDLED,
   bundledSource,
+  type FolderPick,
+  folderSource,
   githubSource,
   type RepoSource,
   RepoSourceError,
@@ -160,9 +162,12 @@ export function useLocus() {
     () => evidence.map((item) => item.text).join("\n").slice(0, 50_000),
     [evidence],
   );
+  // A folder of a few thousand files takes a few hundred milliseconds to
+  // Localize. Deferring the task lets each keystroke paint before that runs.
+  const deferredTask = useDeferredValue(task);
   const result = useMemo(
-    () => (repo && graph ? locate(task, repo, graph, evidenceText) : null),
-    [repo, graph, task, evidenceText],
+    () => (repo && graph ? locate(deferredTask, repo, graph, evidenceText) : null),
+    [repo, graph, deferredTask, evidenceText],
   );
   const examples = useMemo(
     () => BUNDLED.find((b) => repo && b.slug === repo.slug)?.examples ?? [],
@@ -180,6 +185,10 @@ export function useLocus() {
     pickBundled: (slug: string) =>
       open(bundledSource(slug), BUNDLED.find((b) => b.slug === slug)?.examples[0] ?? ""),
     loadGithub: () => ghUrl.trim() && open(githubSource(ghUrl)),
+    openFolder: (pick: FolderPick) => {
+      setGhUrl("");
+      return open(folderSource(pick));
+    },
     retryRepoLoad: () => {
       const specifier = loadIssue?.attemptedRepoSpecifier;
       if (!specifier || !loadIssue.retryable) return;

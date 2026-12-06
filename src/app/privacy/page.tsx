@@ -43,6 +43,10 @@ export default function PrivacyPage() {
               diffs and source excerpts can appear in durable Run records. New GitHub OAuth
               connections are disabled during early access.
             </p>
+            <p>
+              A folder you open in the workspace from your own computer is read and localized in
+              your browser tab. Its files are not sent to Locus or stored by it.
+            </p>
           </section>
 
           <section>
