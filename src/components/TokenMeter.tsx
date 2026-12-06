@@ -71,10 +71,13 @@ export function TokenMeter({
   result,
   repo,
   sparse,
+  currentResult,
 }: {
   result: LocateResult | null;
   repo: RepoData | null;
   sparse: boolean;
+  /** The result for the task as typed now, which `result` can lag while matching is deferred. */
+  currentResult?: () => LocateResult | null;
 }) {
   const [copied, setCopied] = useState<string | null>(null);
   const [format, setFormat] = useState<ExportFormat>("generic");
@@ -84,9 +87,14 @@ export function TokenMeter({
   const sliceFrac = total ? (slice / total) * 100 : 100;
   const includedShare = Math.round(sliceFrac);
 
+  function exportable() {
+    const current = currentResult ? currentResult() : result;
+    return repo && current ? packContext(repo, current, format) : null;
+  }
+
   async function copy() {
-    if (!repo || !result) return;
-    const packed = packContext(repo, result, format);
+    const packed = exportable();
+    if (!packed) return;
     try {
       await navigator.clipboard.writeText(packed.text);
       setCopied(`Copied ${packed.files} files · ~${packed.tokens.toLocaleString()} tokens`);
@@ -168,8 +176,8 @@ export function TokenMeter({
             <button
               type="button"
               onClick={() => {
-                if (!repo || !result) return;
-                const packed = packContext(repo, result, format);
+                const packed = exportable();
+                if (!packed) return;
                 const ext = format === "claude" ? "xml" : "md";
                 const blob = new Blob([packed.text], { type: "text/plain" });
                 const a = document.createElement("a");
