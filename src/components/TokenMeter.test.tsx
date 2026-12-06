@@ -1,5 +1,8 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { packContext, TokenMeter } from "@/components/TokenMeter";
 import { buildGraph, locate } from "@/lib/localizer";
@@ -126,5 +129,26 @@ describe("sparse graph warning", () => {
       <TokenMeter result={{ ...result, widened: true, sparse: true }} repo={repo} sparse />,
     );
     expect(html).not.toContain("missing real dependencies");
+  });
+});
+
+describe("context export while matching catches up", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("copies the task as typed now, not the Slice still on screen", async () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const current: LocateResult = { ...result, task: "fix reports" };
+    const view = render(
+      <TokenMeter result={result} currentResult={() => current} repo={repo} sparse={false} />,
+    );
+
+    fireEvent.click(view.getByRole("button", { name: "Copy context" }));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
+    expect(writeText.mock.calls[0][0]).toContain("# Context for task: fix reports");
   });
 });

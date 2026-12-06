@@ -33,6 +33,7 @@ export function LocusApp({
     repo,
     graph,
     result,
+    currentResult,
     task,
     selected,
     ghUrl,
@@ -118,7 +119,8 @@ export function LocusApp({
   }
 
   const saveAnalysis = useCallback(async () => {
-    if (!repo || !result || !task.trim() || saveStatus === "saving") return;
+    const current = currentResult();
+    if (!repo || !current || !task.trim() || saveStatus === "saving") return;
     setSaveStatus("saving");
     try {
       const response = await fetch("/api/projects", {
@@ -128,7 +130,7 @@ export function LocusApp({
           name: repo.name,
           repo_url: loadedRepositorySpecifier ?? repo.name,
           task,
-          slice_files: result.slice.length,
+          slice_files: current.slice.length,
           total_files: graph?.nodes.length ?? 0,
         }),
       });
@@ -142,7 +144,7 @@ export function LocusApp({
       setSaveStatus("failed");
     }
     window.setTimeout(() => setSaveStatus("idle"), 3_500);
-  }, [repo, result, task, graph, loadedRepositorySpecifier, saveStatus]);
+  }, [repo, currentResult, task, graph, loadedRepositorySpecifier, saveStatus]);
 
   const includedCount = result?.slice.length ?? 0;
   const sliceHops = new Map(result?.slice.map(({ path, dist }) => [path, dist]));
@@ -301,7 +303,7 @@ export function LocusApp({
                   repoName={repo?.name ?? null}
                   includedShare={includedShare}
                 />
-                <TokenMeter result={result} repo={repo} sparse={result.sparse} />
+                <TokenMeter result={result} currentResult={currentResult} repo={repo} sparse={result.sparse} />
               </div>
               <div className="min-w-0 lg:sticky lg:top-6">
                 <FilePanel result={result} repo={repo} selected={selected} onSelect={setSelected} />

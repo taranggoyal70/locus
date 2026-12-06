@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { buildGraph, locate } from "@/lib/localizer";
 import { sharedWorkspaceViewFrom } from "@/lib/share";
@@ -169,13 +169,20 @@ export function useLocus() {
     () => (repo && graph ? locate(deferredTask, repo, graph, evidenceText) : null),
     [repo, graph, deferredTask, evidenceText],
   );
+  // While the deferred match catches up, `result` still belongs to the previous
+  // task. Anything that leaves the page (copy, download, save) asks for the
+  // current task's result instead, localizing it on the spot if needed.
+  const currentResult = useCallback(
+    () => (deferredTask === task ? result : repo && graph ? locate(task, repo, graph, evidenceText) : null),
+    [deferredTask, task, result, repo, graph, evidenceText],
+  );
   const examples = useMemo(
     () => BUNDLED.find((b) => repo && b.slug === repo.slug)?.examples ?? [],
     [repo],
   );
 
   return {
-    repo, graph, result, task, selected, ghUrl, loadedRepositorySpecifier, loading,
+    repo, graph, result, currentResult, task, selected, ghUrl, loadedRepositorySpecifier, loading,
     loadIssue, note, examples, evidence,
     bundled: BUNDLED,
     recentRepos, clearRecents,
