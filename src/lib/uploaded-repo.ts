@@ -5,11 +5,10 @@ import type { RepoData } from "@/lib/types";
  * Builds a RepoData from a file map the caller uploaded, rather than one the
  * server fetched from GitHub.
  *
- * This exists so the published client can stay thin: it walks the developer's
- * working tree, ships the source here, and the Graph and Slice are computed
- * server-side. The localizer never leaves the server, and an uncommitted working
- * tree is still analyzable — which the GitHub path cannot do, because there is
- * nothing to fetch for a change that has not been pushed.
+ * This lets an API caller localize a working tree it uploads, uncommitted
+ * changes included, which the GitHub path cannot do because there is nothing to
+ * fetch for a change that has not been pushed. The local CLI does not use it: it
+ * runs the same localizer on the developer's machine.
  *
  * Every limit here mirrors the GitHub path in `/api/v1/locate`. They are not
  * advisory: an uploaded map is attacker-controlled in a way a GitHub tree is

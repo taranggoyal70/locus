@@ -278,10 +278,9 @@ export async function POST(request: Request) {
     return cors(NextResponse.json({ error: "Request body must be a JSON object." }, { status: 400 }), request);
   }
 
-  // Two source modes, and exactly one of them per request. `files` is the
-  // published client uploading the developer's working tree, which is the only
-  // way to localize uncommitted work; `repo` is the server fetching a public
-  // GitHub repository. Accepting both would leave it ambiguous which source the
+  // Two source modes, and exactly one of them per request. `files` is a
+  // caller uploading a working tree, which is how the API localizes uncommitted
+  // work; `repo` is the server fetching a public GitHub repository. Accepting both would leave it ambiguous which source the
   // returned Slice describes.
   const hasUpload = body.files !== undefined;
   const hasRepo = body.repo !== undefined;
