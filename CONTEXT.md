@@ -83,7 +83,9 @@ never narrows the Slice by itself.
 _Avoid_: recommendation engine, auto-fix, confidence score.
 
 **Recent signal**:
-Recently-changed files (from git / the GitHub commits API), surfaced above their
+Recently-changed files (from git / the GitHub commits API; for a **Folder**, the
+files saved within three days of the newest, and none when most files share
+that window, as after a fresh clone), surfaced above their
 same-distance neighbours so a cross-cutting bug (a shared util that broke the
 dashboard) isn't missed even though it lives outside the obvious folder. Recent
 signal ranks below **Anchors**: it promotes a file within the Closure, and never
@@ -91,8 +93,11 @@ displaces a file the task actually matched.
 _Avoid_: hotspot, churn.
 
 **RepoSource**:
-Where a Repo comes from — a **Bundled** demo (`public/repos/*.json`) or a **GitHub**
-fetch. One interface, two adapters; the app holds a RepoSource, not a fetch branch.
+Where a Repo comes from: a **Bundled** demo (`public/repos/*.json`), a **GitHub**
+fetch, or a **Folder** the visitor picks on their own computer, read in the tab
+and never uploaded. One interface, three adapters; the app holds a RepoSource,
+not a fetch branch. A Folder has no repository specifier, so nothing can be
+shared, saved, or Run from it.
 _Avoid_: loader, provider, fetcher.
 
 **Task Evidence** (`TaskEvidence`):
@@ -286,7 +291,9 @@ _Avoid_: feature flag, toggle, permission.
 - `src/lib/localizer.ts` — **Localize**: `buildGraph(repo)` then `locate(task, repo, graph)`.
   `buildGraph` is separate on purpose — build once, **Localize** many as the task changes.
 - `src/components/ErrorBoundary.tsx` — React error boundary for graceful crash recovery.
-- `src/lib/sources.ts` — the **RepoSource** interface + Bundled/GitHub adapters.
+- `src/lib/sources.ts` - the **RepoSource** interface + Bundled/GitHub/Folder adapters.
+- `src/lib/local-folder.ts` - reads a picked **Folder** in the browser, with the
+  CLI's file rules, limits, and a file-time **Recent signal**.
 - `src/hooks/useLocus.ts` — owns the interaction state (repo, task, selection); the page is a thin view over it.
 - `src/app/api/github/route.ts` — the GitHub transport for the GitHub RepoSource.
 - `src/app/api/attachments/route.ts` — authenticated in-memory document extraction.

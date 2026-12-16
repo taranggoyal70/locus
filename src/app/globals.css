@@ -1561,6 +1561,22 @@ textarea::placeholder {
 }
 .ws-button:disabled { opacity: 0.4; cursor: not-allowed; }
 .ws-button:not(:disabled):active { transform: scale(0.97); }
+/* The second action beside Load: outlined, so the ink button stays the default. */
+.ws-button--quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--canvas);
+  color: var(--ink);
+  transition: border-color var(--dur-quick) var(--ease-out), opacity var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+.ws-button--quiet:hover:not(:disabled) { border-color: var(--ink); }
+.ws-button--quiet svg { flex: none; color: var(--muted); }
+/* Opening a folder needs a computer with folders to pick from; a phone has none. */
+.ws-folder { display: none; }
+@media (any-pointer: fine) { .ws-folder { display: inline-flex; } }
 .ws-chip {
   padding: 4px 10px;
   border: 1px solid var(--line-2);

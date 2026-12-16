@@ -1,8 +1,16 @@
+import {
+  type DirectoryHandle,
+  EmptyFolderError,
+  filesFromDirectory,
+  filesFromFileList,
+  repoFromFolder,
+} from "@/lib/local-folder";
 import type { RepoData } from "@/lib/types";
 
-// A RepoSource is where a Repo comes from. One interface, two adapters (a
-// bundled demo, a GitHub fetch) — a real seam, so the app holds a RepoSource
-// and calls load(), instead of branching on "bundled or GitHub?" at the caller.
+// A RepoSource is where a Repo comes from. One interface, three adapters (a
+// bundled demo, a GitHub fetch, a folder on the visitor's computer): a real
+// seam, so the app holds a RepoSource and calls load(), instead of branching on
+// where the code came from at the caller.
 
 export type LoadedRepo = { repo: RepoData; note?: string };
 
@@ -100,6 +108,37 @@ export function bundledSource(slug: string): RepoSource {
       const res = await fetchRepository(`/repos/${slug}.json`, {}, signal);
       if (!res.ok) throw new RepoSourceError("Could not load demo Repo.", "temporary", true);
       return { repo: parseRepoData(await res.json()) };
+    },
+  };
+}
+
+/** A folder the visitor picked: a directory handle (Chromium) or an input's file list. */
+export type FolderPick =
+  | { kind: "directory"; handle: DirectoryHandle }
+  | { kind: "files"; files: ArrayLike<File> };
+
+/**
+ * A folder on the visitor's own computer, read in the tab. It has no
+ * repositorySpecifier: there is nothing to share, save, or start a Run on,
+ * because no server ever sees the code.
+ */
+export function folderSource(pick: FolderPick): RepoSource {
+  const { name, list } = pick.kind === "directory"
+    ? { name: pick.handle.name, list: (signal?: AbortSignal) => filesFromDirectory(pick.handle, signal) }
+    : (() => {
+      const read = filesFromFileList(pick.files);
+      return { name: read.name, list: async () => read.files };
+    })();
+  return {
+    label: name,
+    async load(signal) {
+      const files = await list(signal);
+      try {
+        return await repoFromFolder(name, files, signal);
+      } catch (error) {
+        if (error instanceof EmptyFolderError) throw new RepoSourceError(error.message, "invalid", false);
+        throw error;
+      }
     },
   };
 }

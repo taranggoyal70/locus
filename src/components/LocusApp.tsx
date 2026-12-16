@@ -14,6 +14,7 @@ import { RepoLoadFeedback } from "@/components/RepoLoadFeedback";
 import { TaskEvidence } from "@/components/TaskEvidence";
 import { TokenMeter } from "@/components/TokenMeter";
 import { useLocus } from "@/hooks/useLocus";
+import { directoryPicker } from "@/lib/local-folder";
 import { NO_RUN_ACCESS, type RunAccess } from "@/lib/run-access";
 import { buildShareUrl } from "@/lib/share";
 
@@ -32,6 +33,7 @@ export function LocusApp({
     repo,
     graph,
     result,
+    currentResult,
     task,
     selected,
     ghUrl,
@@ -47,6 +49,7 @@ export function LocusApp({
     setGhUrl,
     pickBundled,
     loadGithub,
+    openFolder,
     retryRepoLoad,
     addEvidence,
     removeEvidence,
@@ -60,6 +63,29 @@ export function LocusApp({
     "The requested behavior works as described\nRelevant automated checks pass",
   );
   const taskInputRef = useRef<HTMLTextAreaElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
+
+  // React does not type webkitdirectory, the attribute that makes a file input
+  // pick a folder in Safari and Firefox.
+  useEffect(() => {
+    folderInputRef.current?.setAttribute("webkitdirectory", "");
+  }, []);
+
+  async function chooseFolder() {
+    const picker = directoryPicker();
+    if (picker) {
+      try {
+        const handle = await picker({ mode: "read", id: "locus-folder" });
+        await openFolder({ kind: "directory", handle });
+        return;
+      } catch (error) {
+        // Closing the picker is a choice, not a failure.
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        // Any other refusal falls through to the plain folder chooser.
+      }
+    }
+    folderInputRef.current?.click();
+  }
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -93,7 +119,8 @@ export function LocusApp({
   }
 
   const saveAnalysis = useCallback(async () => {
-    if (!repo || !result || !task.trim() || saveStatus === "saving") return;
+    const current = currentResult();
+    if (!repo || !current || !task.trim() || saveStatus === "saving") return;
     setSaveStatus("saving");
     try {
       const response = await fetch("/api/projects", {
@@ -103,7 +130,7 @@ export function LocusApp({
           name: repo.name,
           repo_url: loadedRepositorySpecifier ?? repo.name,
           task,
-          slice_files: result.slice.length,
+          slice_files: current.slice.length,
           total_files: graph?.nodes.length ?? 0,
         }),
       });
@@ -117,7 +144,7 @@ export function LocusApp({
       setSaveStatus("failed");
     }
     window.setTimeout(() => setSaveStatus("idle"), 3_500);
-  }, [repo, result, task, graph, loadedRepositorySpecifier, saveStatus]);
+  }, [repo, currentResult, task, graph, loadedRepositorySpecifier, saveStatus]);
 
   const includedCount = result?.slice.length ?? 0;
   const sliceHops = new Map(result?.slice.map(({ path, dist }) => [path, dist]));
@@ -135,8 +162,8 @@ export function LocusApp({
         {/* The command bar: the Repo, then the task. The Slice updates as you type. */}
         <section aria-label="Repo and task" className="overflow-hidden rounded-card border border-line-2 bg-surface shadow-panel">
           <div className="flex flex-col gap-3 border-b border-line p-3 lg:flex-row lg:items-center">
-            <div className="flex min-w-0 flex-1 gap-2">
-              <label htmlFor="repo-input" className="ws-field min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+              <label htmlFor="repo-input" className="ws-field min-w-[160px] flex-1">
                 <span className="ws-field-label">Repo</span>
                 <span className="sr-only">GitHub repository</span>
                 <input
@@ -157,6 +184,31 @@ export function LocusApp({
               >
                 {loading ? "Loading" : "Load"}
               </button>
+              <button
+                type="button"
+                onClick={chooseFolder}
+                disabled={loading}
+                className="ws-button ws-button--quiet ws-folder max-sm:w-full"
+                title="Pick a project folder on this computer. It is read in this tab and never uploaded."
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M1.75 4.25c0-.83.67-1.5 1.5-1.5h3l1.5 1.75h5c.83 0 1.5.67 1.5 1.5v5.75c0 .83-.67 1.5-1.5 1.5H3.25c-.83 0-1.5-.67-1.5-1.5V4.25Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+                </svg>
+                Open folder
+              </button>
+              <input
+                ref={folderInputRef}
+                type="file"
+                multiple
+                hidden
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(event) => {
+                  const files = Array.from(event.currentTarget.files ?? []);
+                  event.currentTarget.value = "";
+                  if (files.length > 0) void openFolder({ kind: "files", files });
+                }}
+              />
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Samples</span>
@@ -251,7 +303,7 @@ export function LocusApp({
                   repoName={repo?.name ?? null}
                   includedShare={includedShare}
                 />
-                <TokenMeter result={result} repo={repo} sparse={result.sparse} />
+                <TokenMeter result={result} currentResult={currentResult} repo={repo} sparse={result.sparse} />
               </div>
               <div className="min-w-0 lg:sticky lg:top-6">
                 <FilePanel result={result} repo={repo} selected={selected} onSelect={setSelected} />
@@ -297,7 +349,7 @@ export function LocusApp({
                 <p className="mt-2 max-w-xs text-[14px] leading-6 text-ink-2">
                   {loading
                     ? "Mapping its files and imports. The Slice opens as soon as it is done."
-                    : "Paste a public GitHub Repo above, or open a sample. Its files land here, ranked for your task."}
+                    : "Paste a public GitHub Repo above, open a folder from your computer, or try a sample. Its files land here, ranked for your task."}
                 </p>
               </div>
             </div>
