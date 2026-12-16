@@ -55,7 +55,9 @@ silently blowing past it.
 ```
 
 Exposes one tool, `locate(task, path?, evidence?, pack?)`. Works with Claude
-Code, Codex, Cursor, and anything else that speaks MCP.
+Code, Codex, Cursor, VS Code, and anything else that speaks MCP. One-click
+installs for Claude Desktop, Cursor and VS Code are at
+https://locus-five-iota.vercel.app/install.
 
 ## When the evidence is weak, it says so
 
@@ -212,10 +214,17 @@ usually an agent, and an agent cannot notice that output looks wrong.
 ## MCP allowed roots
 
 `locate` returns file contents, so the server only reads directories inside an
-allowed root. The root defaults to the working directory the server started in,
-which covers one editor open on one repository.
+allowed root. The first of these that applies sets the roots:
 
-For a repository elsewhere, or several:
+1. Folders named when the server starts, `locus-context mcp <dir>...`, or listed
+   in `LOCUS_MCP_ROOTS`.
+2. The workspace folders your editor shares through MCP roots. An editor that
+   installs the server once for every project can start it anywhere, so this is
+   how it follows the project you have open.
+3. The working directory the server started in, unless that is the filesystem
+   root, which is refused rather than exposing the whole disk.
+
+To pin the roots yourself, for a repository elsewhere or several:
 
 ```json
 {
@@ -231,8 +240,6 @@ For a repository elsewhere, or several:
 
 A `path` outside every allowed root is rejected rather than read. Roots are
 compared after resolving symlinks, so a link inside a root cannot widen one.
-MCP's own `roots` are advertised by the client and enforce nothing — this is a
-server-side limit, so it holds even if the client is compromised.
 
 Hosted version and the reproducible benchmark: https://locus-five-iota.vercel.app
 
