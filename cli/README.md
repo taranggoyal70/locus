@@ -7,17 +7,12 @@ the signal it needs is buried in the noise it doesn't. `locus-context` maps a
 task to the files that task actually touches — a dependency **Slice** — and tells
 you exactly what it left out.
 
-Zero npm dependencies. Localization runs on the Locus API, so a run needs an
-account, an API key, and a network connection: the CLI walks your working tree,
-uploads the source files it selected, and prints the Slice that comes back.
-
-**Your source is sent to the Locus API.** That is how an uncommitted working tree
-can be analyzed at all — there is nothing to fetch for a change you have not
-pushed — but it is a real property of using this tool, so it is stated here
-rather than in a footnote. See the [Privacy Policy](https://locus-five-iota.vercel.app/privacy).
+Zero npm dependencies, and it runs entirely on your machine. There is no
+account, no API key and no network call: the CLI reads your working tree,
+uncommitted changes included, builds the dependency graph locally, and prints
+the Slice. Your source never leaves the machine.
 
 ```bash
-export LOCUS_API_KEY=lk_...   # https://locus-five-iota.vercel.app/pricing
 npx -y locus-context locate "the stripe webhook processes events out of order"
 ```
 
@@ -241,4 +236,11 @@ server-side limit, so it holds even if the client is compromised.
 
 Hosted version and the reproducible benchmark: https://locus-five-iota.vercel.app
 
-Copyright © 2026 Tarang Goyal. All rights reserved. See [LICENSE](LICENSE).
+## License
+
+Copyright 2026 Tarang Goyal. Licensed under the
+[Functional Source License 1.1, Apache 2.0 Future License](LICENSE)
+(FSL-1.1-ALv2). You may use, modify and redistribute it for any purpose except
+offering a competing commercial product or service. Two years after each
+version is released, that version is also available under the Apache License
+2.0.

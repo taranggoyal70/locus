@@ -1,7 +1,7 @@
 # Contributing to Locus
 
-Locus is proprietary, source-available software. Reading the code, running it locally to evaluate it and
-reporting problems are welcome. **Code contributions from outside the project need a signed agreement covering
+Locus is licensed under the Functional Source License 1.1, Apache 2.0 Future License (see [LICENSE](LICENSE)).
+Reading the code, running it and reporting problems are welcome. **Code contributions from outside the project need a signed agreement covering
 ownership and licensing before they can be accepted**, so please open an issue to discuss a change before writing
 it. Pull requests without that agreement will be closed unmerged.
 

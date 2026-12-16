@@ -60,3 +60,7 @@ overrides:
   # GHSA-g3hv-75wg-m249, globparts denial of service. No patched 9.x or 10.x exists,
   # so this one crosses a major line; the consumers import the named export only.
   'minimatch@>=7.0.0 <11.0.1': ^11.0.1
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and a third Windows command and
+  # argument injection advisory. Reaches the tree through execa in Vercel's OIDC
+  # and workflow tooling, which spawns processes on CI runners.
+  'cross-spawn@>=7.0.0 <7.1.2': ^7.1.2
