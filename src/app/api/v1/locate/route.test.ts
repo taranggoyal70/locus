@@ -314,10 +314,9 @@ describe("locate API repository coverage", () => {
   });
 });
 
-// The published client cannot run the localizer: `locate` is server-side, which
-// is the whole reason the package is thin. It uploads the developer's working
-// tree instead, and that path has to reach the same Slice as a fetched repo
-// while refusing everything a fetched tree could never contain.
+// An API caller can upload a working tree instead of naming a GitHub repo. That
+// path has to reach the same Slice as a fetched repo while refusing everything a
+// fetched tree could never contain.
 describe("locate API uploaded workspace", () => {
   beforeEach(() => {
     authenticateApiKeyMock.mockResolvedValue({ userId: "user_123", keyId: "key_123" });

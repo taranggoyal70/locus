@@ -29,7 +29,7 @@ export default function TermsPage() {
           <section>
             <h2>Service</h2>
             <p>
-              Locus is an experimental, proprietary agent workspace operated by Tarang Goyal. It
+              Locus is an experimental agent workspace operated by Tarang Goyal. It
               localizes tasks for public JavaScript, TypeScript, and Python repositories for every signed-in
               user. During the limited free beta, signed-in users can request a shared Agent Run or
               connect their own Cloudflare Workers AI account, continue in an isolated Sandbox,
@@ -91,12 +91,11 @@ export default function TermsPage() {
           <section>
             <h2>Intellectual property</h2>
             <p>
-              Copyright © 2026 Tarang Goyal. All rights reserved. The Locus implementation is
-              proprietary. Its source code is public so it can be read and evaluated, but access to
-              Locus or to its source does not grant a right to copy, modify, distribute, sublicense,
-              sell, reverse engineer, or create a
-              competing service from its protected software except where applicable law does not
-              permit that restriction or you have separate written permission.
+              Copyright © 2026 Tarang Goyal. The Locus source code is public and licensed under
+              the Functional Source License 1.1, Apache 2.0 Future License, which permits any use
+              except offering a competing commercial product or service. That license alone governs
+              the source code. Using the hosted service grants no further right to its software,
+              content, or the Locus name.
             </p>
           </section>
 

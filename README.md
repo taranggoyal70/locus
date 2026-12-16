@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/taranggoyal70/locus/actions/workflows/ci.yml/badge.svg)](https://github.com/taranggoyal70/locus/actions/workflows/ci.yml)
 [![Held-out recall](https://img.shields.io/badge/held--out%20fix--file%20recall-60%2F60-b0380e)](benchmarks/heldout/README.md)
-[![License: proprietary](https://img.shields.io/badge/license-proprietary-161513)](LICENSE)
+[![License: FSL-1.1-ALv2](https://img.shields.io/badge/license-FSL--1.1--ALv2-161513)](LICENSE)
 [![Demo](https://img.shields.io/badge/demo-locus--five--iota.vercel.app-161513)](https://locus-five-iota.vercel.app)
 
 <picture>
@@ -270,7 +270,8 @@ The same command migrates production; see the [database runbook](docs/operations
 | `locus guard verify --expected-manifest-hash <sha> --expected-candidate-sha <oid>` | Fails if the candidate changes a path outside the Slice |
 | `locus guard review` / `locus guard receipt verify` | Binds an immutable human review; verifies a signed receipt |
 
-`locus` here is `node bin/locus.mjs` from a checkout; no npm package is published. To use the MCP server from
+`locus` here is `node bin/locus.mjs` from a checkout. The same CLI is packaged in `cli/` as `locus-context` and is
+not on npm yet. To use the MCP server from
 Claude Code or Cursor, point the client at the checkout:
 
 ```json
@@ -380,7 +381,7 @@ src/lib/agent/              Agent Run lifecycle, budgets, quotas, Sandbox worksp
 src/workflows/agent-run.ts  The durable Workflow behind each Agent Run
 src/app/                    Product pages, workspace and every API route
 bin/                        Source CLI, MCP server and Locus Guard (core.mjs mirrors the localizer)
-cli/                        The thin API client package, not published
+cli/                        The npm package: byte-identical copies of bin/, kept in sync by pnpm check-sync
 db/migrations/              23 append-only migrations, applied by db/migrate.mjs
 src/lib/db/                 Postgres client, tenant guard and types generated from the migrations
 benchmarks/                 Historical gate, held-out benchmark and the frozen Release 1 study
@@ -399,8 +400,8 @@ docs/adr/, CONTEXT.md       Architecture decisions and the domain language
   refinement terms are the remedy.
 - **Import limits depend on the surface.** The web workspace previews up to 500 supported source files and
   3.8 MB; the REST API caps imports at 200 files and 5 MB. The local CLI and MCP server in `bin/` read the
-  checkout directly and do not inherit the API's 200-file cap. The separate HTTP client in `cli/` sends selected
-  source to the API and does inherit its limits. Neither client is published to npm.
+  checkout directly and do not inherit the API's 200-file cap. The `cli/` package is the same code and is not on
+  npm yet.
 - **Agent Runs require runnable checks.** A repository needs a supported JavaScript or TypeScript test, lint,
   typecheck or build command. Python-only repositories can be localized; hosted Python execution is not supported.
 - **Guard containment** covers macOS and Linux only, does not isolate the network, and proves which files changed,
@@ -417,9 +418,8 @@ first. Report vulnerabilities privately through [SECURITY.md](SECURITY.md), neve
 
 ## License
 
-Copyright © 2026 Tarang Goyal. All rights reserved.
-
-Locus is **source-available, not open source**. The code is public so it can be read, evaluated and checked
-against the results above. No right to use, copy, modify, distribute, sublicense or sell any part of it is
-granted; see [LICENSE](LICENSE). Third-party dependencies keep their own licenses. For commercial terms, get in
-touch.
+Copyright 2026 Tarang Goyal. Locus is licensed under the
+[Functional Source License 1.1, Apache 2.0 Future License](LICENSE) (FSL-1.1-ALv2). You may use, copy, modify and
+redistribute it for any purpose except offering a competing commercial product or service. Two years after each
+version is released, that version is also available under the Apache License 2.0. Third-party dependencies keep
+their own licenses. For other terms, get in touch.
