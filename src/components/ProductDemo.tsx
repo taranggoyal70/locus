@@ -25,8 +25,7 @@ import {
 } from "@/lib/demo-script";
 import { loadLandingEngine } from "@/lib/landing-engine";
 import { RECORDED_RESULT, RECORDED_SLICE } from "@/lib/landing-slice";
-import { LANDING_REPO, MAX_TASK_LENGTH, refinedTask, refinementTerms, TRY_TASKS } from "@/lib/landing-tasks";
-import { buildWorkspacePath } from "@/lib/share";
+import { MAX_TASK_LENGTH, refinedTask, refinementTerms, TRY_TASKS } from "@/lib/landing-tasks";
 
 /** A length in stage pixels: the stage is drawn at 960 by 600 and sized to its frame (globals.css). */
 const u = (value: number) => `calc(var(--px) * ${value})`;
@@ -298,12 +297,12 @@ export function ProductDemo() {
           onChange={(event) => setDraft(event.target.value)}
           onFocus={warm}
           maxLength={MAX_TASK_LENGTH}
-          placeholder="Describe a change to taxonomy, in a sentence"
+          placeholder="What would you change in this sample repo?"
           autoComplete="off"
           spellCheck={false}
         />
         <button type="submit" disabled={pending !== null || !draft.trim()}>
-          {pending !== null ? "Localizing" : "Localize"}
+          {pending !== null ? "Finding files" : "Find files"}
         </button>
       </form>
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2" onPointerEnter={warm}>
@@ -330,11 +329,11 @@ export function ProductDemo() {
         <a href={RECORDED_SLICE.repoUrl} className="text-ink-2 underline decoration-line-2 underline-offset-2 hover:decoration-ink">{RECORDED_SLICE.repo}</a>
         : your task is not sent anywhere.{" "}
         <Link
-          href={buildWorkspacePath({ repositorySpecifier: LANDING_REPO, task: "" })}
+          href="/workspace"
           prefetch={false}
           className="whitespace-nowrap text-ink-2 underline decoration-line-2 underline-offset-2 hover:decoration-ink"
         >
-          Your own Repo <span aria-hidden="true">↗</span>
+          Sign in to open your repo <span aria-hidden="true">↗</span>
         </Link>
       </p>
       <p role="status" className="sr-only">{status}</p>

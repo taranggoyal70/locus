@@ -6,6 +6,7 @@ import { trackClient } from "@/lib/trackClient";
 import { fileContent, type LocateResult, type RepoData } from "@/lib/types";
 
 const BUDGET = 40_000;
+const FORMAT_LABELS = { generic: "Codex or other tools", claude: "Claude", cursor: "Cursor" } as const;
 
 type ExportFormat = "generic" | "claude" | "cursor";
 
@@ -97,57 +98,36 @@ export function TokenMeter({
     if (!packed) return;
     try {
       await navigator.clipboard.writeText(packed.text);
-      setCopied(`Copied ${packed.files} files · ~${packed.tokens.toLocaleString()} tokens`);
+      setCopied(`Copied ${packed.files} ${packed.files === 1 ? "file" : "files"}. Paste into your coding agent.`);
       trackClient("context_copied", { format, files: packed.files, tokens: packed.tokens });
       setTimeout(() => setCopied(null), 2500);
     } catch {
-      setCopied("Copy failed");
+      setCopied("Couldn’t copy. Try downloading instead.");
     }
   }
 
   return (
     <div className="rounded-card border border-line-2 bg-surface p-5 shadow-panel sm:p-6">
-      <div className="flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Context sent to the agent</p>
-          <p className="mt-2 font-mono text-[13px] text-ink tabular-nums">
-            {slice.toLocaleString()} <span className="text-muted">/ {total.toLocaleString()} tokens</span>
-          </p>
-        </div>
-        <div className="text-right">
-          <p className={`font-display text-[44px] leading-none tracking-[-0.02em] tabular-nums ${sparse ? "text-ink-2" : "text-included-ink"}`}>
-            {result ? `${includedShare}%` : "·"}
-          </p>
-          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">included share</p>
-        </div>
-      </div>
-      <div className="mt-5 h-2 overflow-hidden rounded-[2px] bg-surface-2">
-        <div
-          className={`h-full transition-[width] duration-700 ease-[var(--ease-out)] motion-reduce:transition-none ${sparse ? "bg-muted" : "bg-included"}`}
-          style={{ width: `${Math.max(2, sliceFrac)}%` }}
-        />
-      </div>
-
-      <p className="mt-2.5 text-[13px] leading-5 text-muted">
-        {result?.widened
-          ? "The full repository is included. Add a file, symbol, route, or error message to focus the Slice."
-          : result
-            ? `${result.slice.length} files in the Slice · ${result.excluded.length} excluded`
-            : "Pick a repo and describe a task."}
+      <h2 className="font-display text-[24px] leading-tight text-ink">Give your coding agent the context</h2>
+      <p className="mt-2 text-[14px] leading-6 text-ink-2">
+        Copy the task and file contents, then paste them into a chat with your coding agent. Locus doesn’t send them for you.
       </p>
-
+      {result?.widened && (
+        <p className="mt-2 text-[13px] leading-5 text-widened">
+          No strong match yet. The full repo is considered for export, up to the copy limit. Add a file name or error message to narrow it down.
+        </p>
+      )}
       {sparse && !result?.widened && (
         <p className="mt-3 border-l-2 border-widened pl-3 text-[13px] leading-5 text-widened">
           Few internal imports resolved, so this Slice may be missing real dependencies and the
-          reduction above may be overstated. Treat it as repository structure rather than proven
+          estimated reduction may be overstated. Treat it as repository structure rather than proven
           localization.
         </p>
       )}
-
       {result && repo && (
         <>
-          <div className="mt-5 flex gap-1 rounded-chip border border-line-2 p-0.5" role="group" aria-label="Context format">
-            {([["generic", "Generic"], ["claude", "Claude"], ["cursor", "Cursor"]] as const).map(([key, label]) => (
+          <div className="mt-4 flex gap-1 rounded-chip border border-line-2 p-0.5" role="group" aria-label="Coding tool">
+            {(["generic", "claude", "cursor"] as const).map((key) => (
               <button
                 key={key}
                 type="button"
@@ -157,7 +137,7 @@ export function TokenMeter({
                   format === key ? "bg-surface-2 text-ink" : "text-muted hover:text-ink"
                 }`}
               >
-                {label}
+                {FORMAT_LABELS[key]}
               </button>
             ))}
           </div>
@@ -171,7 +151,7 @@ export function TokenMeter({
                   : "bg-ink text-canvas hover:bg-ink/88"
               }`}
             >
-              {copied ?? (result.widened ? "Copy full repo context" : "Copy context")}
+              {format === "generic" ? "Copy for Codex or another tool" : `Copy for ${FORMAT_LABELS[format]}`}
             </button>
             <button
               type="button"
@@ -194,8 +174,43 @@ export function TokenMeter({
               ↓
             </button>
           </div>
+          {copied && <p role="status" className="mt-2 text-[13px] text-ink-2">{copied}</p>}
         </>
       )}
+      <details className="mt-5 border-t border-line pt-3">
+        <summary className="cursor-pointer text-[13px] font-medium text-ink-2">See file counts and token estimates</summary>
+        <div className="mt-3">
+          <div className="flex items-end justify-between gap-4">
+            <div className="min-w-0">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Estimated context</p>
+              <p className="mt-2 font-mono text-[13px] text-ink tabular-nums">
+                {slice.toLocaleString()} <span className="text-muted">/ {total.toLocaleString()} tokens</span>
+              </p>
+            </div>
+            <div className="text-right">
+              <p className={`font-display text-[44px] leading-none tracking-[-0.02em] tabular-nums ${sparse ? "text-ink-2" : "text-included-ink"}`}>
+                {result ? `${includedShare}%` : "·"}
+              </p>
+              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">included share</p>
+            </div>
+          </div>
+          <div className="mt-5 h-2 overflow-hidden rounded-[2px] bg-surface-2">
+            <div
+              className={`h-full transition-[width] duration-700 ease-[var(--ease-out)] motion-reduce:transition-none ${sparse ? "bg-muted" : "bg-included"}`}
+              style={{ width: `${Math.max(2, sliceFrac)}%` }}
+            />
+          </div>
+
+          <p className="mt-2.5 text-[13px] leading-5 text-muted">
+            {result?.widened
+              ? "All loaded files were kept for consideration."
+              : result
+                ? `${result.slice.length} files in the Slice · ${result.excluded.length} excluded`
+                : "Pick a repo and describe a task."}
+          </p>
+
+        </div>
+      </details>
       {result && !result.widened && (
         <div className="mt-3 flex items-center justify-center gap-3">
           <span className="text-[13px] text-muted">Was this context useful?</span>

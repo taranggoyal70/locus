@@ -122,12 +122,12 @@ export function LandingPage() {
                 Paste a public GitHub project. Locus finds the files an AI coding tool needs and shows why.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <Link href="/workspace" className={primaryAction}>Localize a public Repo <span aria-hidden="true">↗</span></Link>
-                <a href="#try" className={`${textLink} lg:hidden`}>Try a task here, no sign-in</a>
+                <a href="#try" className={primaryAction}>Try a sample <span aria-hidden="true">↓</span></a>
+                <Link href="/workspace" className={textLink}>Open your repo <span aria-hidden="true">↗</span></Link>
                 <Link href="/demo" className={`${textLink} max-lg:hidden`}>Watch the migration demo</Link>
               </div>
               <p className="mt-6 max-w-md text-[13px] leading-5 text-muted">
-                Free for JavaScript, TypeScript, and Python Repos. No card. No repository write access.
+                No sign-in for the sample. Sign in to open your own repo. No card or GitHub write access.
               </p>
             </div>
             <ProductDemo />
@@ -255,7 +255,7 @@ export function LandingPage() {
                 ))}
               </dl>
               <div className="mt-auto pt-8">
-                <Link href="/workspace" className={primaryAction}>Localize a public Repo <span aria-hidden="true">↗</span></Link>
+                <Link href="/workspace" className={primaryAction}>Open your repo <span aria-hidden="true">↗</span></Link>
               </div>
             </div>
             <div data-band="dark" className="flex flex-col bg-canvas p-7 text-ink sm:p-10">
@@ -303,7 +303,7 @@ export function LandingPage() {
                   before making any whole-loop Savings claim.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                  <Link href="/workspace" className={primaryAction}>Localize a public Repo <span aria-hidden="true">↗</span></Link>
+                  <Link href="/workspace" className={primaryAction}>Open your repo <span aria-hidden="true">↗</span></Link>
                   <Link href="/evidence/release-1" className={textLink}>Read the evidence</Link>
                 </div>
               </div>

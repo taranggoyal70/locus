@@ -8,7 +8,7 @@ describe("public early-access marketing navigation", () => {
     const html = renderToStaticMarkup(<MarketingShell selfServeOpen={false}><main>Content</main></MarketingShell>);
 
     expect(html).toContain("Agent access");
-    expect(html).toContain("Try Locus");
+    expect(html).toMatch(/href="\/#try"[^>]*>Try a sample/);
     expect(html).toContain('href="/demo"');
     expect(html).toContain('href="/evidence/release-1"');
     // The source is public, so the desktop header links to it. Support still

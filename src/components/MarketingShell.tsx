@@ -89,10 +89,10 @@ export function MarketingShell({
             <CommandPalette />
             <Link href="/sign-in" className="inline-flex h-9 items-center whitespace-nowrap rounded-chip px-2.5 text-[14px] text-ink-2 transition-colors duration-150 hover:text-ink">Sign in</Link>
             <Link
-              href="/workspace"
+              href="/#try"
               className="ml-1 inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-chip bg-ink px-3.5 text-[14px] font-medium text-canvas transition-[background-color,transform] duration-150 hover:bg-ink/88 active:scale-[0.97]"
             >
-              Try Locus <span aria-hidden="true" className="max-[390px]:hidden">↗</span>
+              Try a sample <span aria-hidden="true" className="max-[390px]:hidden">↗</span>
             </Link>
             <MobileMenu items={NAV} />
           </nav>
