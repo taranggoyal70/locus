@@ -1,0 +1,31 @@
+# Deliberately narrow guardrails, not a drop-in replacement for CodeQL.
+rules:
+  - id: locus-dynamic-javascript
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Avoid direct dynamic JavaScript execution.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+  - id: locus-disable-tls-verification
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Do not disable TLS certificate verification.
+    pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+  - id: locus-untrusted-shell-input
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Do not send request data to a shell. Use an allowlisted executable with a separate argument array and no shell.
+    mode: taint
+    pattern-sources:
+      - pattern: await $REQUEST.json()
+      - pattern: await $REQUEST.formData()
+      - pattern: await $REQUEST.text()
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: exec($COMMAND, ...)
+              - pattern: execSync($COMMAND, ...)
+              - pattern: $PROCESS.exec($COMMAND, ...)
+              - pattern: $PROCESS.execSync($COMMAND, ...)
+          - focus-metavariable: $COMMAND

@@ -1,0 +1,50 @@
+name: Offline static security scan
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  static-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Run narrowly scoped JavaScript and TypeScript rules offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Official Semgrep 1.190.0 non-root linux/amd64 image.
+          scanner='semgrep/semgrep@sha256:1e5d35187d56ade71a11c4be73376c3eee3602aa42911f475b28564e34c2b5cc'
+          docker pull "$scanner"
+          run_scan() {
+            docker run --rm --network none --cap-drop ALL \
+              --security-opt no-new-privileges --mount "type=bind,src=$PWD,dst=/src,readonly" \
+              --workdir /src "$scanner" semgrep scan --metrics=off --disable-version-check "$@"
+          }
+          # Avoid printing source lines or storing scan results as public artifacts.
+          if ! run_scan --test .github/security \
+            > "$RUNNER_TEMP/static-rule-test.log" 2>&1; then
+            echo '::error::Static security rule tests failed; reproduce locally to inspect.'
+            exit 1
+          fi
+          status=0
+          run_scan --json --error --strict --config .github/security/static-rules.yml src bin cli \
+            > "$RUNNER_TEMP/static-scan.json" 2> "$RUNNER_TEMP/static-scan.log" || status=$?
+          if [ "$status" -eq 1 ]; then
+            count="$(jq -r '(.results // []) | length' "$RUNNER_TEMP/static-scan.json")"
+            echo "::error::Static security scan reported $count finding(s); rerun locally to look at source details."
+          elif [ "$status" -ne 0 ]; then
+            echo '::error::Static security scan did not complete; rerun locally to diagnose.'
+          else
+            echo 'Offline static security scan passed.'
+          fi
+          exit "$status"
