@@ -7,7 +7,8 @@ import { THEME_BOOT_SCRIPT, THEME_STORAGE_KEY, applyThemePreference, readThemePr
 /** Runs the boot script the way the page does: as a script, before anything else touches the theme. */
 const boot = () => {
   delete document.documentElement.dataset.theme;
-  new Function(THEME_BOOT_SCRIPT)();
+  // This test executes the checked-in theme script, not external input.
+  new Function(THEME_BOOT_SCRIPT)(); // nosemgrep: locus-dynamic-javascript
   return document.documentElement.dataset.theme;
 };
 
