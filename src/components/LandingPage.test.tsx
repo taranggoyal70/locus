@@ -19,10 +19,10 @@ describe("public early-access landing contract", () => {
     if (evidencePath) writeFileSync(evidencePath, `${html}\n`);
 
     expect(html).toContain("Paste a public GitHub project. Locus finds the files an AI coding tool needs and shows why.");
-    expect(html).toContain("Localize a public Repo");
-    expect(html).toContain("Free for JavaScript, TypeScript, and Python Repos. No card. No repository write access.");
+    expect(html).toContain("Open your repo");
+    expect(html).toContain("No sign-in for the sample. Sign in to open your own repo. No card or GitHub write access.");
     expect(html).toContain("Watch the migration demo");
-    expect(html).toContain("Try a task here, no sign-in");
+    expect(html).toMatch(/href="#try"[^>]*>Try a sample/);
     expect(html).toContain("your task is not sent anywhere");
     expect(html).toContain('href="/demo"');
     expect(html).toContain("Request Agent Run access");

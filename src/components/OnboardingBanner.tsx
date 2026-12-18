@@ -12,21 +12,10 @@ type OnboardingProps = {
   onDismiss?: () => void;
 };
 
-/**
- * The four steps, as the viewer's tier actually experiences them.
- *
- * Step three said "Start an invited Run" for everyone, which was true while an
- * invitation was the only way in and is wrong for a free or paid account. The
- * banner exists to teach the workflow, so a step that misdescribes what the
- * reader can do is worse than no banner.
- *
- * Split from the dismissal wrapper so the content stays renderable without a
- * browser. The wrapper's server snapshot is "dismissed", so testing through it
- * would assert against an empty string and pass no matter what the steps said.
- */
+/** Copying context is the default workflow; a hosted Run is a separate option. */
 export function OnboardingSteps({ tier, onDismiss }: OnboardingProps) {
-  const runStep = tier === "visitor" ? "Request Agent Run access" : "Start an Agent Run";
-  const steps = ["Load a public Repo", "Describe the task", runStep, "Review the proposal"];
+  const runStep = tier === "visitor" ? "request Agent Run access" : "start an Agent Run";
+  const steps = ["Pick a repo", "Describe what you want to change", "Copy context for your coding agent"];
 
   return (
     <section aria-label="Getting started" className="border-b border-line bg-canvas-2">
@@ -44,8 +33,7 @@ export function OnboardingSteps({ tier, onDismiss }: OnboardingProps) {
             </button>
           </p>
           <p className="mt-2 max-w-2xl text-[15px] leading-6 text-ink">
-            Load a public Repo, describe one concrete engineering outcome, and inspect the Included
-            and Excluded evidence before starting a Run.
+            Start with a sample, a public GitHub repo, or a folder on your computer. Locus finds files as you type, so there’s nothing to submit.
           </p>
           <ol className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-ink-2">
             {steps.map((step, index) => (
@@ -56,13 +44,14 @@ export function OnboardingSteps({ tier, onDismiss }: OnboardingProps) {
               </li>
             ))}
           </ol>
+          <p className="mt-3 text-[13px] text-muted">Optional: {runStep} to get a proposal to review in Locus.</p>
         </div>
         <div className="flex items-center gap-5">
           <Link
             href="/docs"
             className="text-[14px] font-medium text-ink underline decoration-line-2 underline-offset-[5px] transition-colors duration-150 hover:decoration-ink"
           >
-            Read the API docs
+            Read the docs
           </Link>
           <button
             type="button"

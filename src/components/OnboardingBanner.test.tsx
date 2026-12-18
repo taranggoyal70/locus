@@ -4,13 +4,12 @@ import { describe, expect, it } from "vitest";
 import { OnboardingSteps } from "@/components/OnboardingBanner";
 
 describe("workspace onboarding", () => {
-  it("teaches the evidence-first Run workflow", () => {
+  it("makes the copy workflow clear without making a Run mandatory", () => {
     const html = renderToStaticMarkup(<OnboardingSteps tier="free" />);
 
-    expect(html).toContain("public Repo");
-    expect(html).toContain("Review the proposal");
-    expect(html).not.toContain("exact files");
-    expect(html).not.toContain("Copy the context");
+    expect(html).toContain("a public GitHub repo");
+    expect(html).toContain("Copy context for your coding agent");
+    expect(html).toContain("Optional: start an Agent Run");
   });
 
   it("tells an admitted account to start a Run, not to wait for an invitation", () => {
@@ -19,19 +18,19 @@ describe("workspace onboarding", () => {
     // actually do is worse than showing no banner at all.
     for (const tier of ["free", "partner", "pro"] as const) {
       const html = renderToStaticMarkup(<OnboardingSteps tier={tier} />);
-      expect(html, tier).toContain("Start an Agent Run");
+      expect(html, tier).toContain("start an Agent Run");
       expect(html, tier).not.toContain("invited");
     }
   });
 
   it("points a visitor at access rather than at a step they cannot take", () => {
     const html = renderToStaticMarkup(<OnboardingSteps tier="visitor" />);
-    expect(html).toContain("Request Agent Run access");
+    expect(html).toContain("request Agent Run access");
   });
 
-  it("keeps the four steps in order", () => {
+  it("keeps the three steps in order", () => {
     const html = renderToStaticMarkup(<OnboardingSteps tier="free" />);
-    const positions = ["1. Load", "2. Describe", "3. Start", "4. Review"].map((step) =>
+    const positions = ["1. Pick", "2. Describe", "3. Copy"].map((step) =>
       html.indexOf(step),
     );
     expect(positions.every((position) => position >= 0)).toBe(true);

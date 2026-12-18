@@ -38,7 +38,7 @@ describe("the home page demo", () => {
     expect(html).toContain(`localizes “${RECORDED_SLICE.task}”`);
     expect(html).toContain(`to ${RECORDED_SLICE.slice.length} of them`);
     for (const task of TRY_TASKS) expect(html).toContain(task);
-    expect(html).toContain("Your own Repo");
+    expect(html).toContain("Sign in to open your repo");
     expect(html).not.toContain("—");
   });
 
@@ -67,10 +67,10 @@ describe("the home page demo", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Play the demo" })).toBeTruthy());
 
     const input = screen.getByLabelText(`A task for ${RECORDED_SLICE.repo}`);
-    expect((screen.getByRole("button", { name: "Localize" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Find files" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(input, { target: { value: "  update the   marketing pricing page " } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Localize" }));
+      fireEvent.click(screen.getByRole("button", { name: "Find files" }));
     });
 
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/^Playing "update the marketing pricing page": \d+ of \d+ files in the Slice\.$/));

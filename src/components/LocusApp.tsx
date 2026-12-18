@@ -164,14 +164,13 @@ export function LocusApp({
           <div className="flex flex-col gap-3 border-b border-line p-3 lg:flex-row lg:items-center">
             <div className="flex min-w-0 flex-1 flex-wrap gap-2">
               <label htmlFor="repo-input" className="ws-field min-w-[160px] flex-1">
-                <span className="ws-field-label">Repo</span>
-                <span className="sr-only">GitHub repository</span>
+                <span className="ws-field-label">GitHub</span>
                 <input
                   id="repo-input"
                   value={ghUrl}
                   onChange={(event) => setGhUrl(event.target.value)}
                   onKeyDown={(event) => event.key === "Enter" && !loading && loadGithub()}
-                  placeholder="owner/repository, public on GitHub"
+                  placeholder="Public GitHub URL or owner/repo"
                   autoComplete="off"
                   spellCheck={false}
                 />
@@ -182,7 +181,7 @@ export function LocusApp({
                 disabled={loading || !ghUrl.trim()}
                 className="ws-button"
               >
-                {loading ? "Loading" : "Load"}
+                {loading ? "Opening…" : "Open repo"}
               </button>
               <button
                 type="button"
@@ -240,9 +239,9 @@ export function LocusApp({
           </div>
 
           <div className="p-3">
-            <label htmlFor="task-input" className="ws-field ws-field--task">
-              <span className="ws-field-label">Task</span>
-              <span className="sr-only">What should the agent change?</span>
+            <label htmlFor="task-input" className="mb-2 block px-1 text-[14px] font-medium text-ink">What are you trying to change?</label>
+            <div className="ws-field ws-field--task">
+              <span className="ws-field-label" aria-hidden="true">Task</span>
               <textarea
                 ref={taskInputRef}
                 id="task-input"
@@ -250,10 +249,10 @@ export function LocusApp({
                 onChange={(event) => setTask(event.target.value)}
                 maxLength={5_000}
                 rows={2}
-                placeholder="Describe the change, like a bug report: what happens, and what should."
+                placeholder="What are you trying to change? For example, fix the chart that goes blank when I change dates."
               />
               <kbd className="ws-kbd" aria-hidden="true">⌘K</kbd>
-            </label>
+            </div>
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-1">
               <TaskEvidence evidence={evidence} onAdd={addEvidence} onRemove={removeEvidence} />
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -294,6 +293,7 @@ export function LocusApp({
           <>
             <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.8fr)] lg:items-start">
               <div className="min-w-0 space-y-6">
+                <TokenMeter result={result} currentResult={currentResult} repo={repo} sparse={result.sparse} />
                 <WorkspaceField
                   files={repo ? Object.keys(repo.files) : null}
                   slicePaths={result.slice.map(({ path }) => path)}
@@ -303,7 +303,6 @@ export function LocusApp({
                   repoName={repo?.name ?? null}
                   includedShare={includedShare}
                 />
-                <TokenMeter result={result} currentResult={currentResult} repo={repo} sparse={result.sparse} />
               </div>
               <div className="min-w-0 lg:sticky lg:top-6">
                 <FilePanel result={result} repo={repo} selected={selected} onSelect={setSelected} />
@@ -348,7 +347,7 @@ export function LocusApp({
                 <p className="mt-5 font-display text-[26px] font-normal leading-[1.1] tracking-[-0.012em] text-ink">{loading ? "Reading the Repo" : "No Repo yet"}</p>
                 <p className="mt-2 max-w-xs text-[14px] leading-6 text-ink-2">
                   {loading
-                    ? "Mapping its files and imports. The Slice opens as soon as it is done."
+                    ? "Reading its files so Locus can find the ones relevant to your task."
                     : "Paste a public GitHub Repo above, open a folder from your computer, or try a sample. Its files land here, ranked for your task."}
                 </p>
               </div>

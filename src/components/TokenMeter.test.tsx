@@ -138,17 +138,32 @@ describe("context export while matching catches up", () => {
     vi.unstubAllGlobals();
   });
 
+  it("copies Claude format only when requested and explains where to paste it", async () => {
+    const writeText = vi.fn(async (text: string) => { void text; });
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const view = render(<TokenMeter result={result} repo={repo} sparse={false} />);
+
+    expect(view.container.querySelector("details")?.open).toBe(false);
+    fireEvent.click(view.getByRole("button", { name: "Claude" }));
+    fireEvent.click(view.getByRole("button", { name: "Copy for Claude" }));
+
+    await waitFor(() => expect(view.getByRole("status").textContent).toContain("Copied 1 file. Paste into your coding agent."));
+    expect(writeText.mock.calls[0][0]).toContain('<context task="fix checkout">');
+    expect(writeText.mock.calls[0][0]).toContain("===== src/checkout.ts =====");
+  });
+
   it("copies the task as typed now, not the Slice still on screen", async () => {
-    const writeText = vi.fn(async (_text: string) => {});
+    const writeText = vi.fn(async (text: string) => { void text; });
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     const current: LocateResult = { ...result, task: "fix reports" };
     const view = render(
       <TokenMeter result={result} currentResult={() => current} repo={repo} sparse={false} />,
     );
 
-    fireEvent.click(view.getByRole("button", { name: "Copy context" }));
+    fireEvent.click(view.getByRole("button", { name: "Copy for Codex or another tool" }));
 
     await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
     expect(writeText.mock.calls[0][0]).toContain("# Context for task: fix reports");
+    expect(view.getByRole("status").textContent).toContain("Paste into your coding agent.");
   });
 });
