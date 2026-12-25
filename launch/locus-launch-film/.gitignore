@@ -1,0 +1,7 @@
+# HyperFrames caches, snapshots and renders
+.hyperframes/
+.media/
+.thumbnails/
+.waveform-cache/
+renders/
+node_modules/
