@@ -32,6 +32,7 @@ const FOOTER_COLUMNS = [
   {
     title: "Developers",
     links: [
+      { href: "/install", label: "Install" },
       { href: "/docs", label: "API" },
       { href: "/evidence/release-1", label: "Evidence" },
     ],

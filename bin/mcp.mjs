@@ -13,33 +13,67 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 //
 // locate() accepts a directory and loadLocalRepo() returns the contents of
 // every file beneath it. Without a server-enforced allowlist, any client that
-// can invoke this server — a compromised editor, model, or plugin — can read
-// any directory this process can reach. MCP "roots" are advertised by the
-// client and enforce nothing; the server stays responsible for its own limits.
+// can invoke this server - a compromised editor, model, or plugin - can read
+// any directory this process can reach. The server stays responsible for its
+// own limits.
 //
-// Default: the working directory the server was started in, matching prior
-// behaviour. Override with LOCUS_MCP_ROOTS (platform path-delimited).
-function resolveAllowedRoots() {
-  const configured = process.env.LOCUS_MCP_ROOTS;
-  const candidates = configured
-    ? configured.split(path.delimiter).map((entry) => entry.trim()).filter(Boolean)
-    : [process.cwd()];
+// Where the allowlist comes from, first match wins:
+//
+//   1. Folders named on the command line (`locus mcp <dir>...`) or in
+//      LOCUS_MCP_ROOTS (platform path-delimited). Fixed for the process.
+//   2. The workspace folders the client reports through MCP `roots/list`, when
+//      it declares the roots capability. An editor that installs this server
+//      once for every project starts it wherever it likes, often "/", so the
+//      open project is the only reliable signal of which Repo is meant. Trusting
+//      it is no weaker than the working-directory default it replaces: the same
+//      client chose that directory too.
+//   3. The working directory, unless it is the filesystem root. A desktop app
+//      that starts servers at "/" would otherwise expose the whole disk.
+
+const NO_ROOT_MESSAGE =
+  "Locus has no project folder to read. The client started it at the filesystem root and shared no " +
+  "workspace folders. Name the folders when starting it (locus mcp /path/to/repo) or set LOCUS_MCP_ROOTS.";
+
+function canonicalRoots(candidates) {
   const roots = [];
   for (const candidate of candidates) {
     try {
       // realpath so a symlinked root cannot widen the allowlist later.
-      roots.push(realpathSync(path.resolve(candidate)));
+      const root = realpathSync(path.resolve(candidate));
+      if (!roots.includes(root)) roots.push(root);
     } catch {
       log(`ignoring unreadable root: ${candidate}`);
     }
   }
+  return roots;
+}
+
+/** Roots fixed at startup, or null when none were configured. */
+function configuredRoots() {
+  // Started as `locus mcp <dir>...` the arguments follow "mcp"; started as
+  // `node mcp.mjs <dir>...`, for example by a desktop extension, they come first.
+  const args = process.argv.slice(2);
+  const fromArgs = (args[0] === "mcp" ? args.slice(1) : args).filter((arg) => arg && !arg.startsWith("-"));
+  const fromEnv = (process.env.LOCUS_MCP_ROOTS || "")
+    .split(path.delimiter)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const candidates = fromArgs.length > 0 ? fromArgs : fromEnv;
+  if (candidates.length === 0) return null;
+  const roots = canonicalRoots(candidates);
   if (roots.length === 0) {
-    throw new Error("No readable Locus MCP root; set LOCUS_MCP_ROOTS to an existing directory");
+    throw new Error("No readable Locus MCP root; name an existing directory or set LOCUS_MCP_ROOTS to one");
   }
   return roots;
 }
 
-function containRequestedPath(input) {
+function workingDirectoryRoots() {
+  const cwd = realpathSync(process.cwd());
+  if (cwd === path.parse(cwd).root) throw new Error(NO_ROOT_MESSAGE);
+  return [cwd];
+}
+
+function containRequestedPath(input, roots) {
   let resolved;
   try {
     resolved = realpathSync(path.resolve(String(input)));
@@ -48,11 +82,11 @@ function containRequestedPath(input) {
   }
   // Compare canonical paths, and require a separator so that a sibling root
   // such as "/repo-secrets" cannot match the allowed root "/repo".
-  const allowed = ALLOWED_ROOTS.some(
+  const allowed = roots.some(
     (root) => resolved === root || resolved.startsWith(root + path.sep),
   );
   if (!allowed) {
-    throw new Error(`path is outside the allowed Locus roots: ${ALLOWED_ROOTS.join(", ")}`);
+    throw new Error(`path is outside the allowed Locus roots: ${roots.join(", ")}`);
   }
   return resolved;
 }
@@ -97,7 +131,55 @@ function log(...a) {
   console.error("[locus-mcp]", ...a);
 }
 
-const ALLOWED_ROOTS = resolveAllowedRoots();
+const CONFIGURED_ROOTS = configuredRoots();
+const ROOTS_TIMEOUT_MS = 5_000;
+
+let clientDeclaresRoots = false;
+let clientRoots = null;
+let clientRootsRequest = null;
+
+async function allowedRoots() {
+  if (CONFIGURED_ROOTS) return CONFIGURED_ROOTS;
+  if (clientRootsRequest) await clientRootsRequest;
+  if (clientRoots && clientRoots.length > 0) return clientRoots;
+  return workingDirectoryRoots();
+}
+
+// Requests this server sends to the client, by id, until the client answers.
+const pendingRequests = new Map();
+let nextRequestId = 0;
+
+function requestFromClient(method, timeoutMs) {
+  const id = `locus-${++nextRequestId}`;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pendingRequests.delete(id);
+      reject(new Error(`${method} got no answer within ${timeoutMs} ms`));
+    }, timeoutMs);
+    timer.unref();
+    pendingRequests.set(id, { resolve, reject, timer });
+    send({ jsonrpc: "2.0", id, method });
+  });
+}
+
+function refreshClientRoots() {
+  if (CONFIGURED_ROOTS || !clientDeclaresRoots) return;
+  const request = requestFromClient("roots/list", ROOTS_TIMEOUT_MS)
+    .then((result) => {
+      const listed = Array.isArray(result && result.roots) ? result.roots : [];
+      const folders = listed
+        .map((root) => root && root.uri)
+        .filter((uri) => typeof uri === "string" && uri.startsWith("file:"))
+        .map((uri) => fileURLToPath(uri));
+      clientRoots = canonicalRoots(folders);
+      log(`client workspace roots: ${clientRoots.join(", ") || "none"}`);
+    })
+    .catch((err) => log(`could not read the client's workspace roots: ${err.message}`))
+    .finally(() => {
+      if (clientRootsRequest === request) clientRootsRequest = null;
+    });
+  clientRootsRequest = request;
+}
 
 function send(obj) {
   // MCP stdio transport is newline-delimited JSON (one message per line),
@@ -120,7 +202,8 @@ const TOOLS = [
         },
         path: {
           type: "string",
-          description: "Repo directory to analyze. Defaults to the server process's cwd.",
+          description:
+            "Repo directory to analyze. Defaults to the first allowed root: a folder the server was started with, else the client's first workspace folder, else the server's working directory.",
         },
         evidence: {
           type: "string",
@@ -136,12 +219,13 @@ const TOOLS = [
   },
 ];
 
-function runLocate(args) {
+async function runLocate(args) {
   const task = args && args.task;
   if (!task || typeof task !== "string" || !task.trim()) {
     throw new Error("task (non-empty string) is required");
   }
-  const dir = args.path ? containRequestedPath(args.path) : ALLOWED_ROOTS[0];
+  const roots = await allowedRoots();
+  const dir = args.path ? containRequestedPath(args.path, roots) : roots[0];
   const evidence = typeof args.evidence === "string" ? args.evidence : "";
   const pack = !!args.pack;
   const repo = loadLocalRepo(dir);
@@ -165,8 +249,18 @@ async function handleMessage(raw) {
   }
   const { id, method, params } = msg;
   const hasId = id !== undefined && id !== null;
+  // A response to a request this server sent, such as roots/list.
+  if (method === undefined && hasId && pendingRequests.has(id)) {
+    const pending = pendingRequests.get(id);
+    pendingRequests.delete(id);
+    clearTimeout(pending.timer);
+    if (msg.error) pending.reject(new Error(msg.error.message || "client returned an error"));
+    else pending.resolve(msg.result);
+    return;
+  }
   try {
     if (method === "initialize") {
+      clientDeclaresRoots = Boolean(params && params.capabilities && params.capabilities.roots);
       send({
         jsonrpc: "2.0",
         id,
@@ -176,8 +270,8 @@ async function handleMessage(raw) {
           serverInfo: { name: "locus", version: VERSION },
         },
       });
-    } else if (method === "notifications/initialized") {
-      // no-op notification
+    } else if (method === "notifications/initialized" || method === "notifications/roots/list_changed") {
+      refreshClientRoots();
     } else if (method === "tools/list") {
       send({ jsonrpc: "2.0", id, result: { tools: TOOLS } });
     } else if (method === "tools/call") {
@@ -188,7 +282,7 @@ async function handleMessage(raw) {
         return;
       }
       try {
-        const text = runLocate(callArgs);
+        const text = await runLocate(callArgs);
         send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }] } });
       } catch (err) {
         send({
