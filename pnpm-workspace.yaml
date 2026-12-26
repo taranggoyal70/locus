@@ -64,3 +64,6 @@ overrides:
   # argument injection advisory. Reaches the tree through execa in Vercel's OIDC
   # and workflow tooling, which spawns processes on CI runners.
   'cross-spawn@>=7.0.0 <7.1.2': ^7.1.2
+  # GHSA-wp8c-jm64-5g84, denial of service through incorrect low-surrogate
+  # pairing. Reaches the tree through jsdom, which only the test suite uses.
+  'parse5@>=7.0.0 <8.1.1': ^8.1.1
